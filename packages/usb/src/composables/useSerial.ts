@@ -105,8 +105,35 @@ export function useSerial() {
     try {
       const ports = await navigator.serial.getPorts()
       if (ports.length > 0) {
-        log(`Reusing existing port (${ports.length} available)`)
-        serialPort.value = ports[0]
+        log(`Found ${ports.length} authorized port(s), selecting CH340...`)
+        // Prefer CH340 (VID 0x1a86, PID 0x7523) - the Openterface serial chip
+        let selectedPort: SerialPort | null = null
+        for (const port of ports) {
+          const info = port.getInfo()
+          if (info.usbVendorId === 0x1a86 && info.usbProductId === 0x7523) {
+            selectedPort = port
+            log(`Selected CH340 port: VID=0x${info.usbVendorId.toString(16)} PID=0x${info.usbProductId.toString(16)}`)
+            break
+          }
+        }
+        // Fallback: use first port with a known vendor ID
+        if (!selectedPort) {
+          for (const port of ports) {
+            const info = port.getInfo()
+            if (info.usbVendorId && info.usbVendorId !== 0) {
+              selectedPort = port
+              log(`No CH340 found, using port with VID=0x${info.usbVendorId.toString(16)} PID=0x${info.usbProductId?.toString(16) ?? 'unknown'}`)
+              break
+            }
+          }
+        }
+        // Last resort: use first port
+        if (!selectedPort) {
+          selectedPort = ports[0]
+          const info = selectedPort.getInfo()
+          log(`No CH340 or known VID found, using first port: VID=0x${info.usbVendorId?.toString(16) ?? 'unknown'} PID=0x${info.usbProductId?.toString(16) ?? 'unknown'}`)
+        }
+        serialPort.value = selectedPort
       } else {
         serialPort.value = await navigator.serial.requestPort()
       }
