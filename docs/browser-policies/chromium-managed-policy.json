@@ -1,0 +1,36 @@
+{
+  "SerialAllowAllPortsForUrls": [
+    "http://localhost:4173",
+    "http://localhost:5173"
+  ],
+  "WebHidAllowAllDevicesForUrls": [
+    "http://localhost:4173",
+    "http://localhost:5173"
+  ],
+  "WebHidAllowDevicesForUrls": [
+    {
+      "devices": [
+        { "vendorId": 21325, "productId": 8457 }
+      ],
+      "urls": [
+        "http://localhost:4173",
+        "http://localhost:5173"
+      ]
+    }
+  ],
+  "WebUsbAllowDevicesForUrls": [
+    {
+      "devices": [
+        { "vendorId": 21325, "productId": 8457 }
+      ],
+      "urls": [
+        "http://localhost:4173",
+        "http://localhost:5173"
+      ]
+    }
+  ],
+  "VideoCaptureAllowedUrls": [
+    "http://localhost:4173",
+    "http://localhost:5173"
+  ]
+}
