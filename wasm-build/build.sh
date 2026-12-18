@@ -23,6 +23,20 @@ mkdir -p "$OUT_DIR"
 
 echo "[wasm] Compiling Openterface_Core unified API to WebAssembly..."
 
+# Detect emcc version — EXPORT_KEEPALIVE requires >= 3.1.27
+EMCC_VER=$(emcc --version 2>/dev/null | head -1 | sed -E 's/.* ([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+EMCC_MAJOR=$(echo "$EMCC_VER" | cut -d. -f1)
+EMCC_MINOR=$(echo "$EMCC_VER" | cut -d. -f2)
+EMCC_PATCH=$(echo "$EMCC_VER" | cut -d. -f3)
+KEEPALIVE_FLAG=""
+if [ "$EMCC_MAJOR" -gt 3 ] || { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -gt 1 ]; } || \
+   { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -eq 1 ] && [ "$EMCC_PATCH" -ge 27 ]; }; then
+  KEEPALIVE_FLAG="-s EXPORT_KEEPALIVE=1"
+  echo "[wasm] emcc $EMCC_VER >= 3.1.27, enabling EXPORT_KEEPALIVE"
+else
+  echo "[wasm] emcc $EMCC_VER < 3.1.27, omitting EXPORT_KEEPALIVE (default behavior equivalent)"
+fi
+
 PLATFORM="$CORE_DIR/src/platform"
 NATIVE_DIR="$CORE_DIR/src"
 
@@ -61,7 +75,7 @@ emcc \
   -s EXPORTED_FUNCTIONS='["_op_transport_init","_op_transport_open","_op_transport_close","_op_transport_read","_op_transport_write","_op_transport_control","_op_transport_kind_label","_op_profile_registry","_op_profile_registry_count","_op_profile_find_by_id","_op_profile_match","_op_profile_apply_to_device","_op_profile_has_capability","_op_device_family_label","_op_ch9329_checksum","_op_ch9329_hex_dump","_op_ch9329_build_keyboard_packet","_op_ch9329_build_mouse_rel_packet","_op_ch9329_build_mouse_abs_packet","_op_ch9329_build_press_release_packets","_op_ch9329_build_usb_switch_packet","_op_ch9329_parse_usb_switch_response","_op_input_hid_code_from_name","_op_input_hid_code_from_char","_op_input_hid_code_label","_op_input_parse_token","_op_input_macro_parse","_op_input_script_tokenize","_op_input_hid_code_from_dom_code","_op_input_build_keyboard","_op_input_build_mouse_rel","_op_input_build_mouse_abs","_op_input_build_press_release","_op_input_checksum","_op_input_hex_dump","_op_capabilities_has","_op_capability_label","_op_capability_state_label","_op_device_info_init","_op_device_info_has_interface","_op_device_info_has_capability","_op_video_chip_detect_from_device","_op_video_chip_kind_label","_op_video_chip_get_register_set","_op_video_chip_controller_create","_op_video_chip_controller_destroy","_op_video_chip_controller_set_transport","_op_video_chip_controller_detect","_op_video_chip_controller_get_register_set","_op_video_chip_controller_read_register","_op_video_chip_controller_write_register","_op_video_chip_controller_get_usb_mode","_op_video_chip_controller_set_usb_mode","_op_video_chip_controller_get_cached_input_status","_op_video_chip_controller_set_cached_input_status","_op_video_status_poller_create","_op_video_status_poller_destroy","_op_video_status_poller_poll","_op_video_input_status_clear","_op_video_input_status_normalize","_op_usb_mode_endpoint_init","_op_usb_mode_endpoint_bind_device","_op_usb_mode_endpoint_bind_hid_session","_op_usb_mode_endpoint_bind_transport","_op_usb_mode_endpoint_bind_chip_controller","_op_usb_mode_get","_op_usb_mode_set","_op_hid_device_session_create","_op_hid_device_session_destroy","_op_hid_device_session_open","_op_hid_device_session_close","_op_hid_device_session_is_open","_op_hid_device_session_device","_op_hid_device_session_send_feature_report","_op_hid_device_session_get_feature_report","_op_hid_transaction_guard_create","_op_hid_transaction_guard_destroy","_op_hid_transaction_guard_enter","_op_hid_transaction_guard_leave","_op_native_transport_init_serial","_op_native_transport_release","_op_core_native_version","_op_core_native_hid_backend_name","_op_core_native_serial_backend_name","_op_core_version","_op_core_version_string","_op_watchdog_create","_op_watchdog_destroy","_op_watchdog_tick","_op_watchdog_report_error","_op_watchdog_report_ok","_op_watchdog_get_state","_op_watchdog_consecutive_errors","_op_watchdog_total_errors","_op_watchdog_recovery_attempts","_op_watchdog_force_reconnect","_op_connection_state_label","_malloc","_free"]' \
   --no-entry \
   -s ALLOW_MEMORY_GROWTH=1 \
-  -s EXPORT_KEEPALIVE=1
+  $KEEPALIVE_FLAG
 
 echo "[wasm] Output: $OUT_DIR/openterface.js"
 
