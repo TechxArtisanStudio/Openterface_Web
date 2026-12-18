@@ -55,6 +55,14 @@ npm run build:usb        # Production build → dist/
 npm run preview:usb      # Preview production build
 ```
 
+### Browser Policies
+
+Web Serial, WebHID and camera access can be pre-granted to the dev/preview
+origins with a managed browser policy, which avoids native device choosers that
+cannot be automated. Sample policies for Chromium/Chrome/Edge on Linux and Edge
+on Windows, plus the install instructions and the reasoning behind each value,
+are in [docs/browser-policies](docs/browser-policies/README.md).
+
 ### WebRTC App
 
 ```bash
