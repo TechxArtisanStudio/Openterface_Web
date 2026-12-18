@@ -55,6 +55,28 @@ npm run build:usb        # Production build → dist/
 npm run preview:usb      # Preview production build
 ```
 
+### Preview on a test machine
+
+`packages/core/wasm/` and `packages/usb/dist/` are git-ignored build outputs.
+They are not refreshed when sources change, so on a machine whose checkout is
+updated by copying files (for example a lab host reached over SSH), rebuild
+before serving or the browser will keep running the previous bundle:
+
+```bash
+npm run build:wasm                  # only when packages/core/wasm/ is empty or stale (emsdk 3.1.64, as in CI)
+bash scripts/preview-usb.sh --build # npm run build:usb, then serve on 0.0.0.0:4173
+```
+
+`scripts/preview-usb.sh` binds to all interfaces (`HOST=127.0.0.1` to keep it
+local) and passes `--strictPort`, so a stale server already holding port 4173
+fails loudly instead of silently moving to 4174.
+
+Web Serial, WebHID and camera access require a secure context:
+`http://localhost:4173` works, while a plain-HTTP LAN address such as
+`http://192.168.1.65:4173` does not and the app falls back to its
+"Limited Support" view (see [docs/browser-policies](docs/browser-policies/README.md)
+for browser policies that pre-grant device access).
+
 ### Browser Policies
 
 Web Serial, WebHID and camera access can be pre-granted to the dev/preview
