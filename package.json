@@ -5,7 +5,8 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "submodules/Openterface_WebUI/packages/webrtc"
+    "submodules/Openterface_WebUI/packages/webrtc",
+    "submodules/Openterface_WebUI/packages/webrtc-core"
   ],
   "scripts": {
     "dev:usb": "npm -w @openterface/usb run dev",

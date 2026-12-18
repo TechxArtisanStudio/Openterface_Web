@@ -40,13 +40,14 @@ function computeChecksum(data: Uint8Array): number {
 }
 
 export function useHidCommands() {
-  const transport = inject(HIDTransportKey)
-  if (!transport) {
+  const injected = inject(HIDTransportKey)
+  if (!injected) {
     throw new Error(
       '[HidCommands] HIDTransportKey not provided. ' +
       'Call provide(HIDTransportKey, transport) before using HID commands.'
     )
   }
+  const transport: HIDTransport = injected
 
   const km = (): CoreWASM | null => {
     const m = getKeymod()
