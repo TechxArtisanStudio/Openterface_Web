@@ -18,10 +18,11 @@ const activeModifiers = {
 }
 
 export function useViewerKeyboard() {
-  const transport = inject(HIDTransportKey)
-  if (!transport) {
+  const injected = inject(HIDTransportKey)
+  if (!injected) {
     throw new Error('[useViewerKeyboard] HIDTransportKey not provided.')
   }
+  const transport = injected
 
   const { sendKeyPress, sendKeyUp } = useHidCommands()
 

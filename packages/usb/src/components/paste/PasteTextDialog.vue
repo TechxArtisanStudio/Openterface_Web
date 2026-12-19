@@ -84,8 +84,8 @@ async function doPasteFromClipboard(): Promise<void> {
     const clipboardText = await navigator.clipboard.readText()
     if (clipboardText) {
       const textarea = textareaRef.value
-      const start = textarea.selectionStart
-      const end = textarea.selectionEnd
+      const start = textarea?.selectionStart ?? text.value.length
+      const end = textarea?.selectionEnd ?? text.value.length
       text.value = text.value.substring(0, start) + clipboardText + text.value.substring(end)
       setTimeout(() => {
         textarea?.setSelectionRange(start + clipboardText.length, start + clipboardText.length)
@@ -124,10 +124,10 @@ async function handleKeyDown(e: KeyboardEvent): Promise<void> {
         const clipboardText = await navigator.clipboard.readText()
         if (clipboardText) {
           const textarea = textareaRef.value
-          const start = textarea.selectionStart
-          const end = textarea.selectionEnd
+          const start = textarea?.selectionStart ?? text.value.length
+          const end = textarea?.selectionEnd ?? text.value.length
           text.value = text.value.substring(0, start) + clipboardText + text.value.substring(end)
-          textarea.setSelectionRange(start + clipboardText.length, start + clipboardText.length)
+          textarea?.setSelectionRange(start + clipboardText.length, start + clipboardText.length)
         }
       } catch {
         console.warn('[Paste] Clipboard access denied')

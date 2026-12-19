@@ -6,10 +6,11 @@ import { ref, inject } from 'vue'
 import { HIDTransportKey, useHidCommands } from './index'
 
 export function usePasteText() {
-  const transport = inject(HIDTransportKey)
-  if (!transport) {
+  const injected = inject(HIDTransportKey)
+  if (!injected) {
     throw new Error('[usePasteText] HIDTransportKey not provided.')
   }
+  const transport = injected
 
   const { sendKeyDown, sendKeyUp } = useHidCommands()
 
@@ -98,7 +99,7 @@ export function usePasteText() {
 
 function getKeymod(): CoreWASM | null {
   if (typeof window === 'undefined') return null
-  return (window as any)._wasmModule as CoreWASM | undefined
+  return (window as any)._wasmModule ?? null
 }
 
 interface CoreWASM {
