@@ -55,6 +55,20 @@ npm run build:usb        # Production build → dist/
 npm run preview:usb      # Preview production build
 ```
 
+### WASM Build
+
+`packages/core/wasm/` is built from the `Openterface_Core` submodule with
+Emscripten. Use emsdk **3.1.64** as CI does; `wasm-build/build.sh` refuses
+older toolchains (the 3.1.6 package in Ubuntu 24.04 emits a module that fails
+at runtime with `stringToNewUTF8 is not defined`).
+
+```bash
+npm run build:wasm       # requires emsdk 3.1.64 on PATH (or EMCC=<path-to-emcc>)
+```
+
+See [docs/testing-notes.md](docs/testing-notes.md) for multi-OS lab notes
+(multi-boot switching, browser quirks, Windows automation).
+
 ### Preview on a test machine
 
 `packages/core/wasm/` and `packages/usb/dist/` are git-ignored build outputs.
