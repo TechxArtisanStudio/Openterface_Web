@@ -566,11 +566,20 @@ export function useSerial() {
     let nextDevice = pickMs21xxHidDevice(grantedDevices)
 
     if (!nextDevice && allowPrompt) {
-      const requestedDevices = ((await hid.requestDevice({ filters: getMs21xxHidFilters() })) as Ms21xxWebHidDevice[])
-      nextDevice = pickMs21xxHidDevice(requestedDevices)
+      try {
+        const requestedDevices = ((await hid.requestDevice({ filters: getMs21xxHidFilters() })) as Ms21xxWebHidDevice[])
+        nextDevice = pickMs21xxHidDevice(requestedDevices)
+      } catch (err) {
+        // User cancelled the chooser or no matching device was exposed
+        log(`WebHID device request failed or was cancelled: ${err}`)
+      }
     }
 
     if (!nextDevice) {
+      if (!usbStatusUnsupportedLogged) {
+        log('No compatible WebHID device granted (MS2109/MS2130S); click "Grant HID Access" or pre-grant WebHID with the browser policy (docs/browser-policies)')
+        usbStatusUnsupportedLogged = true
+      }
       return false
     }
 
