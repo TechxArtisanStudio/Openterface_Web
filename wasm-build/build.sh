@@ -23,24 +23,43 @@ mkdir -p "$OUT_DIR"
 
 echo "[wasm] Compiling Openterface_Core unified API to WebAssembly..."
 
-# Detect emcc version — EXPORT_KEEPALIVE requires >= 3.1.27
-EMCC_VER=$(emcc --version 2>/dev/null | head -1 | sed -E 's/.* ([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+# Toolchain check — CI builds with emsdk 3.1.64 (.github/workflows/deploy.yml).
+# Older toolchains are not supported: Ubuntu 24.04 ships emscripten 3.1.6,
+# which rejects EXPORT_KEEPALIVE (< 3.1.27) and, even with that flag omitted,
+# produces a module that throws "ReferenceError: stringToNewUTF8 is not defined"
+# when instantiated.
+EMCC_BIN="${EMCC:-emcc}"
+if ! command -v "$EMCC_BIN" >/dev/null 2>&1; then
+  echo "[wasm] Error: '$EMCC_BIN' not found in PATH. Install emsdk 3.1.64 (./emsdk install 3.1.64 && ./emsdk activate 3.1.64) or set EMCC." >&2
+  exit 1
+fi
+
+EMCC_VER=$("$EMCC_BIN" --version 2>/dev/null | head -1 | sed -E 's/.* ([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+case "$EMCC_VER" in
+  [0-9]*.[0-9]*.[0-9]*) ;;
+  *)
+    echo "[wasm] Error: could not determine emcc version from: $("$EMCC_BIN" --version 2>&1 | head -1)" >&2
+    exit 1
+    ;;
+esac
 EMCC_MAJOR=$(echo "$EMCC_VER" | cut -d. -f1)
 EMCC_MINOR=$(echo "$EMCC_VER" | cut -d. -f2)
 EMCC_PATCH=$(echo "$EMCC_VER" | cut -d. -f3)
-KEEPALIVE_FLAG=""
-if [ "$EMCC_MAJOR" -gt 3 ] || { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -gt 1 ]; } || \
-   { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -eq 1 ] && [ "$EMCC_PATCH" -ge 27 ]; }; then
-  KEEPALIVE_FLAG="-s EXPORT_KEEPALIVE=1"
-  echo "[wasm] emcc $EMCC_VER >= 3.1.27, enabling EXPORT_KEEPALIVE"
-else
-  echo "[wasm] emcc $EMCC_VER < 3.1.27, omitting EXPORT_KEEPALIVE (default behavior equivalent)"
+if [ "$EMCC_MAJOR" -lt 3 ] || \
+   { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -lt 1 ]; } || \
+   { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -eq 1 ] && [ "$EMCC_PATCH" -lt 64 ]; }; then
+  echo "[wasm] Error: emcc $EMCC_VER is too old; Emscripten >= 3.1.64 is required (CI uses emsdk 3.1.64)." >&2
+  echo "[wasm] Older compilers (e.g. Ubuntu 24.04's emscripten 3.1.6) emit a module that fails at runtime with 'stringToNewUTF8 is not defined'." >&2
+  echo "[wasm] Install emsdk 3.1.64 and retry: ./emsdk install 3.1.64 && ./emsdk activate 3.1.64" >&2
+  exit 2
 fi
+KEEPALIVE_FLAG="-s EXPORT_KEEPALIVE=1"
+echo "[wasm] emcc $EMCC_VER OK (>= 3.1.64)"
 
 PLATFORM="$CORE_DIR/src/platform"
 NATIVE_DIR="$CORE_DIR/src"
 
-emcc \
+"$EMCC_BIN" \
   "$SRC/core/version.c" \
   "$SRC/capability/capability.c" \
   "$SRC/device/device_info.c" \
