@@ -2,7 +2,7 @@
 
 import { ref, computed } from 'vue'
 import { SerialState, type DeviceInfo, type DeviceGeneration } from '../types/serial'
-import { GENERATIONS, FrameParser, Command, hexDump, USB } from '../utils/serial'
+import { GENERATIONS, FrameParser, Command, hexDump } from '../utils/serial'
 import {
   detectMs21xxKind,
   ensureMs21xxHidOpen,
@@ -170,10 +170,7 @@ export function useSerial() {
         log(`Using manual baudrate: ${baud}`)
       } else if (generation.value === 'gen1') {
         baud = GENERATIONS.GEN1.baudrate
-        log(`GEN1 configured baudrate: ${baud} (expected: ${USB.GEN1_BAUDRATE})`)
-        if (baud !== USB.GEN1_BAUDRATE) {
-          log(`⚠️  WARNING: GEN1 baudrate mismatch! Current=${baud}, CH9329 chip requires=${USB.GEN1_BAUDRATE}`)
-        }
+        log(`GEN1 configured baudrate: ${baud} (CH9329)`)
       } else {
         baud = GENERATIONS.GEN2.baudrate
         log(`GEN2/GEN3/V3 configured baudrate: ${baud} (CH32V208 chip)`)
