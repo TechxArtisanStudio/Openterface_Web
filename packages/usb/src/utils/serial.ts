@@ -100,20 +100,20 @@ export const USB = {
   GEN1_SERIAL_PID: 0x7523,
   /** Gen2/Gen3/V3 serial product ID (CH32V208) */
   GEN23_SERIAL_PID: 0xfe0c,
-  /** Gen1 baudrate */
-  GEN1_BAUDRATE: 115200,
+  /** Gen1 baudrate (CH9329; single source: GENERATIONS.GEN1.baudrate) */
+  GEN1_BAUDRATE: GENERATIONS.GEN1.baudrate,
   /** Gen2/Gen3/V3 baudrate */
-  GEN23_BAUDRATE: 9600,
+  GEN23_BAUDRATE: GENERATIONS.GEN2.baudrate,
   /** @deprecated use GENERATIONS.GEN1.serialPid */
   MINIKVM_PID: 0x7523,
   /** @deprecated use GENERATIONS.GEN2.serialPid */
   KVMGO_PID: 0xfe0c,
   /** @deprecated use GENERATIONS.GEN1.baudrate */
-  MINIKVM_BAUDRATE: 115200,
+  MINIKVM_BAUDRATE: GENERATIONS.GEN1.baudrate,
   /** @deprecated use GENERATIONS.GEN2.baudrate */
-  KVMGO_BAUDRATE: 9600,
+  KVMGO_BAUDRATE: GENERATIONS.GEN2.baudrate,
   /** @deprecated use GENERATIONS.GEN2.baudrate */
-  FACTORY_BAUDRATE: 9600,
+  FACTORY_BAUDRATE: GENERATIONS.GEN2.baudrate,
 } as const
 
 /**

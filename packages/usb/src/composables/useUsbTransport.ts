@@ -80,7 +80,7 @@ export function useSerial() {
       log(`USB Product ID: 0x${info.usbProductId?.toString(16) ?? 'unknown'}`)
 
       let baud: number
-      // Use existing baudrate if already set (for baudrate switching), otherwise default to 115200
+      // Use existing baudrate if already set (for baudrate switching), otherwise the Gen1 default (9600)
       if (baudrate.value > 0) {
         baud = baudrate.value
       } else {
