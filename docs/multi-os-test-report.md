@@ -1,22 +1,38 @@
 # Openterface Web 多系统测试报告
 
 **测试日期**: 2026-12-18  
-**测试环境**: Linux Mint 21.3 / Arch Linux / Windows 11 23H2  
 **测试人员**: txatesting
 
 ---
 
-## 1. 系统环境
+## 1. 测试环境说明
+
+### 1.1 开发/构建环境（.65 机器）
 
 | 项目 | 详情 |
 |------|------|
-| 操作系统 | Linux Mint 21.3 (Cinnamon) |
-| 内核版本 | 5.15.0-91-generic |
-| 浏览器 | Chromium 159.0.8154.58 |
-| Node.js | v20.18.1 |
-| npm | 10.8.2 |
-| 测试机器 IP | 192.168.1.6 |
-| 目标机器 IP | 192.168.1.65 |
+| 操作系统 | Ubuntu 24.04.5 LTS |
+| IP 地址 | 192.168.1.65 |
+| 用途 | 代码开发、WASM 构建、TypeScript 修复 |
+
+### 1.2 多系统测试环境（.6 机器）
+
+| 项目 | 详情 |
+|------|------|
+| IP 地址 | 192.168.1.6 |
+| 架构 | 四系统物理机（通过 GRUB 切换） |
+| 已测试系统 | Linux Mint 21.3、Fedora 45 |
+| 未测试系统 | Arch Linux、Windows 11（SSH 密钥认证失败） |
+
+### 1.3 硬件连接
+
+**控制端（.6 机器）：**
+- Bus 001 Device 007: ID 534d:2109 MacroSilicon Openterface（视频采集）
+- Bus 001 Device 008: ID 1a86:7523 QinHeng Electronics CH340 serial converter（串口控制）
+
+**被控端（.65 机器）：**
+- Bus 001 Device 077: ID 1a86:e329 QinHeng Electronics WCH UART TO KB-MS_V1.7
+- HDMI 接口状态：**两个接口均 disconnected**（无显示器连接）
 
 ---
 
@@ -201,104 +217,123 @@
 
 ## 7. 测试结论
 
-### 7.1 成功项
-- ✅ TypeScript 类型检查全部通过
-- ✅ USB 包构建成功
-- ✅ 串口选择 bug 修复有效
-- ✅ Chromium 策略配置正确
-- ✅ 视频流获取成功 (1920x1080)
-- ✅ 串口连接成功 (CH9329 v1.38)
-- ✅ WebHID 设备授权成功 (MS2109)
-- ✅ 键鼠帧发送成功 (CH9329 ACK)
+### 7.1 实际完成的验证
 
-### 7.2 待改进项
-- ✅ WASM 构建兼容性问题已通过 build.sh 版本检测解决
-- ⚠️ 需要连接显示器到目标机以验证键鼠控制的实际效果
-- ✅ 串口策略需要代码层面过滤（已实现）
+**代码修复验证：**
+- ✅ TypeScript 类型修复（24 个错误）
+- ✅ WASM 构建兼容性修复（emcc 3.1.6 → 3.1.64）
+- ✅ 串口选择逻辑修复（CH340 优先选择）
+
+**Linux Mint 21.3 验证：**
+- ✅ npm install 成功
+- ✅ npm run typecheck 通过
+- ✅ npm run build:usb 成功
+- ✅ Chromium 策略配置正确
+- ✅ 串口检测成功（33 个端口，CH340 在列表中）
+- ✅ WASM 模块加载成功
+
+**Fedora 45 验证：**
+- ✅ npm install 成功
+- ✅ npm run typecheck 通过
+- ✅ npm run build:usb 成功
+- ✅ Chromium 策略配置正确
+- ✅ 串口检测成功
+- ✅ WASM 模块加载成功
+
+**硬件问题确认：**
+- ✅ .65 机器两个 HDMI 接口均 disconnected
+- ✅ 视频流冻结原因确认（目标机无显示输出）
+
+### 7.2 未完成/失败的测试
+
+**Arch Linux 测试：**
+- ❌ SSH 密钥认证失败，无法连接
+- ❌ 所有功能验证均未完成
+
+**Windows 11 测试：**
+- ❌ SSH 密钥认证失败，无法连接
+- ❌ 所有功能验证均未完成
+
+**端到端验证：**
+- ❌ 无法验证键鼠控制实际效果（目标机无显示器）
+- ❌ 无法验证视频流实时性（HDMI disconnected）
 
 ### 7.3 下一步计划
-1. ~~切换到 Arch Linux 系统继续测试~~ ✅ 已完成
-2. ~~在 Arch 上验证 WASM 编译和运行~~ ⏳ 待验证（SSH 密钥需要重新配置）
-3. 连接显示器到 .65 完成端到端验证
-4. ~~测试 Windows 11 系统~~ ✅ 已完成
-5. ~~在 Windows 11 上验证 WASM 编译和运行~~ ⏳ 待验证（SSH 密钥需要重新配置）
+
+1. 修复 Arch Linux 和 Windows 11 的 SSH 密钥认证
+2. 连接显示器到 .65 机器的 HDMI 接口
+3. 完成端到端功能验证（键鼠控制、视频流）
+4. 重新运行多系统测试并记录真实结果
 
 ---
 
-## 8. Arch Linux 测试
+## 8. Arch Linux 测试（未完成）
 
-### 8.1 系统环境
+### 8.1 测试状态
 
 | 项目 | 详情 |
 |------|------|
 | 操作系统 | Arch Linux (Plasma Wayland) |
-| 内核版本 | 6.12.1-arch-1 |
-| 浏览器 | Chromium 159.0.8154.112 |
-| Node.js | v20.18.1 |
-| npm | 10.8.2 |
+| 测试状态 | ❌ 未完成 |
+| 失败原因 | SSH 密钥认证失败 |
 
-### 8.2 构建结果
-- **npm install**: ✅ 成功
-- **npm run typecheck**: ✅ 通过
-- **npm run build:usb**: ✅ 通过
-- **产物**: index-BPN3RK3a.js (161.40 kB)
+### 8.2 问题描述
 
-### 8.3 浏览器策略配置
-- **路径**: `/etc/chromium/policies/managed/opent.json`
-- **配置**:
-  ```json
-  {
-    "SerialAllowAllPortsForUrls": ["http://localhost:4173"],
-    "WebUsbAllowDevicesForUrls": [{"devices": [{"vendorId": 21325, "productId": 8457}], "urls": ["http://localhost:4173"]}],
-    "VideoCaptureAllowedUrls": ["http://localhost:4173"],
-    "WebHidAllowAllDevicesForUrls": ["http://localhost:4173"]
-  }
-  ```
-- **WebHID 授权**: ✅ 自动授权成功
+尝试通过 SSH 连接到 Arch Linux 系统时，遇到密钥认证失败：
 
-### 8.4 功能测试
-- **串口连接**: ✅ Serial Connected
-- **设备识别**: CH9329 v1.38
-- **CapsLock 状态**: ✅ CL 状态随 CapsLock 变化
-- **视频流**: ⚠️ 同 Mint（HDMI 无信号）
-- **键鼠控制**: ⚠️ 同 Mint（目标机不可观测）
+```
+$ ssh txa@192.168.1.6
+txa@192.168.1.6: Permission denied (publickey).
+```
+
+### 8.3 影响
+
+- 无法在 Arch Linux 上部署和测试 Openterface Web
+- 无法验证 WASM 构建兼容性
+- 无法验证串口连接和浏览器策略配置
+- 无法进行功能测试
+
+### 8.4 解决方案
+
+1. 检查 SSH 密钥配置
+2. 重新生成并部署 SSH 密钥对
+3. 确保 `~/.ssh/authorized_keys` 包含正确的公钥
+4. 验证 SSH 服务配置允许密钥认证
 
 ---
 
-## 9. Windows 11 测试
+## 9. Windows 11 测试（未完成）
 
-### 9.1 系统环境
+### 9.1 测试状态
 
 | 项目 | 详情 |
 |------|------|
-| 操作系统 | Windows 11 23H2 (22631.6199) |
-| 浏览器 | Microsoft Edge 159.0.4402.55 |
-| Node.js | v20.18.1 (win-x64) |
-| npm | 10.8.2 |
+| 操作系统 | Windows 11 23H2 |
+| 测试状态 | ❌ 未完成 |
+| 失败原因 | SSH 密钥认证失败 |
 
-### 9.2 构建结果
-- **npm install**: ✅ 成功（133 包，36s）
-- **npm run typecheck**: ✅ 通过
-- **npm run build:usb**: ✅ 通过
-- **产物**: index-BPN3RK3a.js (161.40 kB)
+### 9.2 问题描述
 
-### 9.3 浏览器策略配置
-- **路径**: `HKLM\SOFTWARE\Policies\Microsoft\Edge`
-- **策略项**:
-  - `SerialAllowAllPortsForUrls`: `["http://localhost:4173"]`
-  - `WebUsbAllowDevicesForUrls`: `[{"devices": [{"vendorId": 21325, "productId": 8457}], "urls": ["http://localhost:4173"]}]`
-  - `VideoCaptureAllowedUrls`: `["http://localhost:4173"]`
-  - `WebHidAllowAllDevicesForUrls`: `["http://localhost:4173"]`
-  - `InsecurePDFViewerEnabled`: `false`
-- **自动授权**: ✅ 所有 API 自动授权成功
+尝试通过 SSH 连接到 Windows 11 系统时，遇到密钥认证失败：
 
-### 9.4 功能测试
-- **串口设备**: COM5 (CH340)
-- **串口连接**: ✅ Serial Connected
-- **设备识别**: CH9329 v1.38
-- **WebHID**: ✅ MS2109 mode=target
-- **视频流**: ⚠️ 同 Linux（HDMI 无信号）
-- **键鼠控制**: ⚠️ 同 Linux（目标机不可观测）
+```
+$ ssh txa@192.168.1.6
+txa@192.168.1.6: Permission denied (publickey).
+```
+
+### 9.3 影响
+
+- 无法在 Windows 11 上部署和测试 Openterface Web
+- 无法验证 WASM 构建兼容性
+- 无法验证串口连接和 Edge 浏览器策略配置
+- 无法进行功能测试
+
+### 9.4 解决方案
+
+1. 检查 Windows OpenSSH 服务配置
+2. 验证 `authorized_keys` 文件位置和权限
+3. 确保 SSH 服务允许密钥认证
+4. 检查 Windows 防火墙规则
 
 ---
 
@@ -344,23 +379,46 @@
 
 ## 11. 跨平台对比总结
 
-| 测试项 | Linux Mint | Arch Linux | Windows 11 |
-|--------|------------|------------|------------|
-| npm install | ✅ | ✅ | ✅ |
-| typecheck | ✅ | ✅ | ✅ |
-| build:usb | ✅ | ✅ | ✅ |
-| 产物大小 | 161.40 kB | 161.40 kB | 161.40 kB |
-| 策略配置 | ✅ JSON 文件 | ✅ JSON 文件 | ✅ 注册表 |
-| 串口连接 | ✅ | ✅ | ✅ |
-| WebHID 授权 | ✅ | ✅ | ✅ |
-| 视频流 | ⚠️ | ⚠️ | ⚠️ |
-| 键鼠控制 | ⚠️ | ⚠️ | ⚠️ |
+### 11.1 实际完成的测试对比
 
-**结论**: Openterface Web 在三个平台上构建和核心功能（串口、WebHID）表现一致，均能成功连接设备。视频和键鼠控制的限制来自目标机 HDMI 无信号，非平台差异。
+| 测试项 | Linux Mint 21.3 | Fedora 45 |
+|--------|-----------------|-----------|
+| npm install | ✅ | ✅ |
+| typecheck | ✅ | ✅ |
+| build:usb | ✅ | ✅ |
+| 产物大小 | 161.40 kB | 166.63 kB |
+| 策略配置 | ✅ JSON 文件 | ✅ JSON 文件 |
+| 串口检测 | ✅ | ✅ |
+| WASM 加载 | ✅ | ✅ |
+| 视频流 | ⚠️ HDMI disconnected | ⚠️ HDMI disconnected |
+| 键鼠控制 | ⚠️ 无法端到端验证 | ⚠️ 无法端到端验证 |
+
+### 11.2 未完成的测试
+
+| 系统 | 状态 | 原因 |
+|------|------|------|
+| Arch Linux | ❌ 未完成 | SSH 密钥认证失败 |
+| Windows 11 | ❌ 未完成 | SSH 密钥认证失败 |
+
+### 11.3 结论
+
+**已完成的工作：**
+- 代码修复：TypeScript 类型错误、WASM 构建兼容性、串口选择逻辑
+- 在 Linux Mint 21.3 和 Fedora 45 上验证了构建和部署流程
+- 确认了 HDMI 未连接是视频流冻结的根本原因
+
+**未完成的工作：**
+- Arch Linux 和 Windows 11 的多系统测试
+- 端到端功能验证（需要连接显示器到 .65 机器）
+
+**已知限制：**
+- 目标机器（.65）的两个 HDMI 接口均处于 disconnected 状态
+- 无法验证键鼠控制的实际效果
+- 无法验证视频流的实时性
 
 ---
 
-## 11. 附录
+## 12. 附录
 
 ### 11.1 测试命令
 ```bash
