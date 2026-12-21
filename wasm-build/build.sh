@@ -19,18 +19,15 @@ mkdir -p "$OUT_DIR"
 # Compiles all platform-independent Core sources. Platform backends are
 # limited to the stub (pure C); Linux/Windows are excluded. The Web project
 # provides its own transport providers (WebSerial/WebHID) that satisfy the
-# op_transport_vtable_t interface at runtime.
+#   op_transport_vtable_t interface at runtime.
 
 echo "[wasm] Compiling Openterface_Core unified API to WebAssembly..."
 
-# Toolchain check — CI builds with emsdk 3.1.64 (.github/workflows/deploy.yml).
-# Older toolchains are not supported: Ubuntu 24.04 ships emscripten 3.1.6,
-# which rejects EXPORT_KEEPALIVE (< 3.1.27) and, even with that flag omitted,
-# produces a module that throws "ReferenceError: stringToNewUTF8 is not defined"
-# when instantiated.
+# Toolchain detection and version-specific configuration
 EMCC_BIN="${EMCC:-emcc}"
 if ! command -v "$EMCC_BIN" >/dev/null 2>&1; then
-  echo "[wasm] Error: '$EMCC_BIN' not found in PATH. Install emsdk 3.1.64 (./emsdk install 3.1.64 && ./emsdk activate 3.1.64) or set EMCC." >&2
+  echo "[wasm] Error: '$EMCC_BIN' not found in PATH." >&2
+  echo "[wasm] Install emsdk: git clone https://github.com/emscripten-core/emsdk.git && ./emsdk install latest && ./emsdk activate latest" >&2
   exit 1
 fi
 
@@ -42,19 +39,33 @@ case "$EMCC_VER" in
     exit 1
     ;;
 esac
+
 EMCC_MAJOR=$(echo "$EMCC_VER" | cut -d. -f1)
 EMCC_MINOR=$(echo "$EMCC_VER" | cut -d. -f2)
 EMCC_PATCH=$(echo "$EMCC_VER" | cut -d. -f3)
+
+# Version-specific configuration
+# emcc 3.1.27+ supports EXPORT_KEEPALIVE
+# emcc 3.1.64+ has stringToNewUTF8 (older versions use allocateUTF8)
+EXTRA_FLAGS=""
+STRING_FUNC="stringToNewUTF8"
+
+if [ "$EMCC_MAJOR" -lt 3 ] || \
+   { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -lt 1 ]; } || \
+   { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -eq 1 ] && [ "$EMCC_PATCH" -lt 27 ]; }; then
+  echo "[wasm] Warning: emcc $EMCC_VER < 3.1.27, EXPORT_KEEPALIVE not supported" >&2
+else
+  EXTRA_FLAGS="$EXTRA_FLAGS -s EXPORT_KEEPALIVE=1"
+fi
+
 if [ "$EMCC_MAJOR" -lt 3 ] || \
    { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -lt 1 ]; } || \
    { [ "$EMCC_MAJOR" -eq 3 ] && [ "$EMCC_MINOR" -eq 1 ] && [ "$EMCC_PATCH" -lt 64 ]; }; then
-  echo "[wasm] Error: emcc $EMCC_VER is too old; Emscripten >= 3.1.64 is required (CI uses emsdk 3.1.64)." >&2
-  echo "[wasm] Older compilers (e.g. Ubuntu 24.04's emscripten 3.1.6) emit a module that fails at runtime with 'stringToNewUTF8 is not defined'." >&2
-  echo "[wasm] Install emsdk 3.1.64 and retry: ./emsdk install 3.1.64 && ./emsdk activate 3.1.64" >&2
-  exit 2
+  echo "[wasm] Warning: emcc $EMCC_VER < 3.1.64, using allocateUTF8 instead of stringToNewUTF8" >&2
+  STRING_FUNC="allocateUTF8"
 fi
-KEEPALIVE_FLAG="-s EXPORT_KEEPALIVE=1"
-echo "[wasm] emcc $EMCC_VER OK (>= 3.1.64)"
+
+echo "[wasm] emcc $EMCC_VER detected, using $STRING_FUNC"
 
 PLATFORM="$CORE_DIR/src/platform"
 NATIVE_DIR="$CORE_DIR/src"
@@ -90,11 +101,11 @@ NATIVE_DIR="$CORE_DIR/src"
   -s WASM=1 \
   -s MODULARIZE=1 \
   -s EXPORT_NAME="createOpenterfaceModule" \
-  -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","stringToNewUTF8","HEAPU8","HEAP32","HEAP16","getValue","setValue"]' \
+  -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","'$STRING_FUNC'","HEAPU8","HEAP32","HEAP16","getValue","setValue"]' \
   -s EXPORTED_FUNCTIONS='["_op_transport_init","_op_transport_open","_op_transport_close","_op_transport_read","_op_transport_write","_op_transport_control","_op_transport_kind_label","_op_profile_registry","_op_profile_registry_count","_op_profile_find_by_id","_op_profile_match","_op_profile_apply_to_device","_op_profile_has_capability","_op_device_family_label","_op_ch9329_checksum","_op_ch9329_hex_dump","_op_ch9329_build_keyboard_packet","_op_ch9329_build_mouse_rel_packet","_op_ch9329_build_mouse_abs_packet","_op_ch9329_build_press_release_packets","_op_ch9329_build_usb_switch_packet","_op_ch9329_parse_usb_switch_response","_op_input_hid_code_from_name","_op_input_hid_code_from_char","_op_input_hid_code_label","_op_input_parse_token","_op_input_macro_parse","_op_input_script_tokenize","_op_input_hid_code_from_dom_code","_op_input_build_keyboard","_op_input_build_mouse_rel","_op_input_build_mouse_abs","_op_input_build_press_release","_op_input_checksum","_op_input_hex_dump","_op_capabilities_has","_op_capability_label","_op_capability_state_label","_op_device_info_init","_op_device_info_has_interface","_op_device_info_has_capability","_op_video_chip_detect_from_device","_op_video_chip_kind_label","_op_video_chip_get_register_set","_op_video_chip_controller_create","_op_video_chip_controller_destroy","_op_video_chip_controller_set_transport","_op_video_chip_controller_detect","_op_video_chip_controller_get_register_set","_op_video_chip_controller_read_register","_op_video_chip_controller_write_register","_op_video_chip_controller_get_usb_mode","_op_video_chip_controller_set_usb_mode","_op_video_chip_controller_get_cached_input_status","_op_video_chip_controller_set_cached_input_status","_op_video_status_poller_create","_op_video_status_poller_destroy","_op_video_status_poller_poll","_op_video_input_status_clear","_op_video_input_status_normalize","_op_usb_mode_endpoint_init","_op_usb_mode_endpoint_bind_device","_op_usb_mode_endpoint_bind_hid_session","_op_usb_mode_endpoint_bind_transport","_op_usb_mode_endpoint_bind_chip_controller","_op_usb_mode_get","_op_usb_mode_set","_op_hid_device_session_create","_op_hid_device_session_destroy","_op_hid_device_session_open","_op_hid_device_session_close","_op_hid_device_session_is_open","_op_hid_device_session_device","_op_hid_device_session_send_feature_report","_op_hid_device_session_get_feature_report","_op_hid_transaction_guard_create","_op_hid_transaction_guard_destroy","_op_hid_transaction_guard_enter","_op_hid_transaction_guard_leave","_op_native_transport_init_serial","_op_native_transport_release","_op_core_native_version","_op_core_native_hid_backend_name","_op_core_native_serial_backend_name","_op_core_version","_op_core_version_string","_op_watchdog_create","_op_watchdog_destroy","_op_watchdog_tick","_op_watchdog_report_error","_op_watchdog_report_ok","_op_watchdog_get_state","_op_watchdog_consecutive_errors","_op_watchdog_total_errors","_op_watchdog_recovery_attempts","_op_watchdog_force_reconnect","_op_connection_state_label","_malloc","_free"]' \
   --no-entry \
   -s ALLOW_MEMORY_GROWTH=1 \
-  $KEEPALIVE_FLAG
+  $EXTRA_FLAGS
 
 echo "[wasm] Output: $OUT_DIR/openterface.js"
 

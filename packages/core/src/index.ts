@@ -42,15 +42,37 @@ export const HIDTransportKey: InjectionKey<HIDTransport> = Symbol('HIDTransport'
 /** Load the Core WASM module (openterface.js) */
 export async function loadWasm(): Promise<void> {
   if (typeof window === 'undefined') return
-  if ((window as any).createOpenterfaceModule) return // already loaded
+  if ((window as any)._wasmModule) return // already loaded
 
-  return new Promise((resolve, reject) => {
+  // 加载 openterface.js 脚本
+  await new Promise<void>((resolve, reject) => {
     const script = document.createElement('script')
     script.src = 'openterface.js'
     script.onload = () => resolve()
     script.onerror = () => reject(new Error('Failed to load openterface.js'))
     document.head.appendChild(script)
   })
+
+  // 调用 createOpenterfaceModule() 初始化模块
+  if (typeof (window as any).createOpenterfaceModule !== 'function') {
+    throw new Error('createOpenterfaceModule is not defined after loading openterface.js')
+  }
+
+  try {
+    const module = await (window as any).createOpenterfaceModule({
+      locateFile: (path: string) => {
+        if (path.endsWith('.wasm')) return 'openterface.wasm'
+        return path
+      }
+    })
+
+    // 设置全局引用
+    ;(window as any)._wasmModule = module
+    console.log('[Core] WASM module loaded successfully')
+  } catch (err) {
+    console.error('[Core] Failed to initialize WASM module:', err)
+    throw new Error(`Core WASM initialization failed: ${err}`)
+  }
 }
 
 /** HID command helpers (injected by transport implementations) */
